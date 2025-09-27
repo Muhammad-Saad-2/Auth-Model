@@ -1,0 +1,218 @@
+🎯 GOAL
+
+Develop a complete, production-ready, highly secure, and error-resilient full-stack user authentication system. The backend MUST follow a microservice-ready, highly modular FastAPI architecture utilizing separate routers and services for extreme flexibility and separation of concerns.
+1. 🏗️ MANDATORY PROJECT STRUCTURE & FILE BREAKDOWN
+
+The model MUST generate all required code files and strictly adhere to the following directory structure and file responsibilities. ABSOLUTELY NO BUSINESS LOGIC IS ALLOWED IN main.py OR database.py.
+Project Directory Structure
+
+/fastapi-auth-project
+├── backend/
+│   ├── __init__.py           # Makes 'backend' a Python package
+│   ├── main.py               # **MINIMAL ENTRY POINT**: Imports and includes routers only
+│   ├── config.py             # Pydantic Settings class for managing environment variables
+│   ├── schemas.py            # Pydantic models for request/response validation (incl. regex)
+│   ├── database.py           # SQLAlchemy/SQLModel setup, User model, and session handling
+│   ├── auth_utils.py         # JWT creation/verification, password hashing, and OAuth2 dependency
+│   ├── services/
+│   │   ├── __init__.py       
+│   │   ├── email_service.py  # `fastapi-mail` configuration and sending functions
+│   │   └── redis_service.py  # Redis client initialization and OTP storage/retrieval functions
+│   └── routers/
+│       ├── __init__.py       
+│       ├── auth.py           # **MAIN MODULE:** Endpoints for `/auth` (register, login, OTP, etc.)
+│       └── users.py          # Endpoints for `/users` (protected `/me` endpoint)
+├── streamlit_app.py          # The complete Streamlit frontend application
+├── .env.example              # Template for environment variables
+├── requirements.txt          # List of all Python dependencies
+└── README.md                 # Project setup and running instructions
+
+Purpose of Key Files:
+
+File Name
+	
+
+Purpose
+
+backend/main.py
+	
+
+Initializes the FastAPI app, loads configuration, and includes all routers (auth and users). No business logic.
+
+backend/routers/auth.py
+	
+
+Contains all the business logic and route definitions for registration, login, and OTP verification.
+
+backend/routers/users.py
+	
+
+Contains the route definition for the protected /users/me endpoint.
+
+backend/config.py
+	
+
+Defines the Settings class using Pydantic Settings for type-safe environment variable access.
+
+backend/schemas.py
+	
+
+Strictly validates all incoming and outgoing data using Pydantic, including mandatory regex checks for email and password.
+2. ⚙️ TECHNOLOGY STACK & CONFIGURATION
+
+    Backend Framework: FastAPI.
+
+    ORM: SQLModel (built on SQLAlchemy) for PostgreSQL.
+
+    Caching/OTP: Redis (for temporary OTP storage).
+
+    Authentication: OAuth2.0 with Bearer Token (JWTs).
+
+    Email: fastapi-mail.
+
+    Frontend: Streamlit.
+
+    Configuration: Use Pydantic Settings in config.py to load all variables from .env.
+
+3. 💾 DATA MODELS & VALIDATION (PYDANTIC SCHEMAS)
+3.1. Pydantic Validation (backend/schemas.py)
+
+All models must include strict validation using Pydantic's field validators and regex patterns:
+
+    Email Validation: Validate against a strict email regex pattern (e.g., ^[\w\.-]+@[\w\.-]+\.\w+$).
+
+    Password Validation: Validate against a regex pattern enforcing: minimum 8 characters, at least one uppercase letter, one lowercase letter, and one number.
+
+3.2. PostgreSQL User Table (backend/database.py)
+
+Field Name
+	
+
+Type
+	
+
+Constraints
+	
+
+Description
+
+id
+	
+
+Integer
+	
+
+Primary Key
+	
+
+Unique user ID
+
+username
+	
+
+String
+	
+
+Unique, Not Null
+	
+
+The user's display name
+
+email
+	
+
+String
+	
+
+Unique, Not Null
+	
+
+The user's email address
+
+hashed_password
+	
+
+String
+	
+
+Not Null
+	
+
+Hashed password (use Bcrypt or Argon2)
+
+is_verified
+	
+
+Boolean
+	
+
+Default: False
+	
+
+Must be True after successful OTP verification
+3.3. Redis OTP Storage (backend/services/redis_service.py)
+
+    Key Format: otp:{user_email}
+
+    Value: 6-digit numerical OTP code (string).
+
+    TTL (Time-To-Live): Must be set to 15 minutes (900 seconds).
+
+4. 🔗 BACKEND ENDPOINTS & LOGIC (ROUTERS)
+
+All logic must utilize dependency injection for database sessions, Redis clients, and email services.
+4.1. POST /auth/register (User Sign Up) in backend/routers/auth.py
+
+    Mandatory Validation: Use schemas.py for input validation.
+
+    Logic: Check for existing email (409 Conflict). Hash password securely. Create user in PG (is_verified=False). Generate 6-digit OTP and store it in Redis (15-minute TTL). Send OTP email.
+
+    Success Response: Status 201, message prompting OTP verification.
+
+4.2. POST /auth/resend-otp in backend/routers/auth.py
+
+    Logic: Find user by email. If unverified, generate a new OTP, overwrite the existing Redis key, and resend the email.
+
+4.3. POST /auth/verify-otp (Email Verification) in backend/routers/auth.py
+
+    Input: email, otp.
+
+    Logic: Check OTP against Redis. Handle errors (400 Invalid OTP, 404 Expired/Missing OTP). If verified, update is_verified = True in PG, delete the OTP from Redis, send a final "Welcome" email, and generate/return Access and Refresh Tokens.
+
+4.4. POST /auth/token (User Login - Standard OAuth2 Flow) in backend/routers/auth.py
+
+    Security: Implement standard OAuth2 password grant form data handling.
+
+    Logic: Verify email and password. Mandatory Check: If the user is found but is_verified is False, return a 403 error instructing them to verify their account first. Generate and return tokens.
+
+4.5. GET /users/me (Protected Dashboard Endpoint) in backend/routers/users.py
+
+    Security: Must use the get_current_user dependency (defined in auth_utils.py) to extract user data from the JWT.
+
+    Response: The user model.
+
+5. 🖥️ FRONTEND IMPLEMENTATION (streamlit_app.py)
+
+The Streamlit app must implement a clean, state-driven workflow:
+
+    Flow: Initial View (Sign Up/Login) → OTP Verification → Dashboard.
+
+    OTP View: Display a dedicated "Resend OTP" button that calls the appropriate FastAPI endpoint.
+
+    Protected Dashboard:
+
+        Must only render if a valid token is present in the session state.
+
+        Must successfully call the /users/me protected endpoint using the stored Access Token.
+
+        MANDATORY: Display the retrieved user's username prominently (e.g., "Welcome, [Username]!") on the top-left of the empty dashboard.
+
+6. 🔒 SECURITY & ERROR HANDLING
+
+    Error Handling: Use custom exceptions where appropriate, catching them to raise FastAPI HTTPExceptions (e.g., 400 Bad Request, 401 Unauthorized, 403 Forbidden, 404 Not Found, 409 Conflict) with clear, user-friendly messages.
+
+    Password Hashing: Use passlib with Bcrypt or Argon2.
+
+    JWT Security: Use a strong, securely stored secret key loaded via config.py.
+
+    Database: Ensure proper SQLAlchemy/SQLModel session management (i.e., dependency injection and closing the session).

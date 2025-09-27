@@ -13,8 +13,8 @@ from backend.database import get_session, get_user_by_email
 from backend.schemas import TokenData, UserResponse
 
 
-# Password hashing context
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+# Password hashing context - using Argon2 for better compatibility
+pwd_context = CryptContext(schemes=["argon2"], deprecated="auto")
 
 # OAuth2 scheme
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/token")

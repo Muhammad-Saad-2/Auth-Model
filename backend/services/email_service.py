@@ -31,8 +31,8 @@ class EmailService:
     async def send_otp_email(self, email: str, username: str, otp: str) -> bool:
         """Send OTP verification email"""
         if not self.is_configured:
-            print(f"Email not configured. OTP for {email}: {otp}")
-            return True  # Return True for demo purposes when email is not configured
+            print(f"Email not configured. Cannot send OTP to {email}")
+            return False  # Return False when email is not properly configured
         
         try:
             html_content = f"""
@@ -69,8 +69,8 @@ class EmailService:
     async def send_welcome_email(self, email: str, username: str) -> bool:
         """Send welcome email after successful verification"""
         if not self.is_configured:
-            print(f"Email not configured. Welcome email for {email}")
-            return True  # Return True for demo purposes when email is not configured
+            print(f"Email not configured. Cannot send welcome email to {email}")
+            return False  # Return False when email is not properly configured
         
         try:
             html_content = f"""
